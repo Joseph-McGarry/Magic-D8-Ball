@@ -2,7 +2,7 @@ import { DEFAULT_THEME_ID, LEGACY_THEME_MAP, isThemeId, type ThemeId } from "../
 
 export const STORAGE_KEY = "magic-d8ball-appstate-v1";
 /** Bump when the persisted shape changes, and add a step to `migratePersistedState`. */
-export const STORAGE_VERSION = 2;
+export const STORAGE_VERSION = 3;
 
 type AnyState = Record<string, any>;
 
@@ -12,6 +12,10 @@ type AnyState = Record<string, any>;
  * v0/v1 → v2: the neon themes were replaced by the liquid themes. Someone who never
  * changed the theme (only the old default was ever used) lands on Classic; anyone
  * who picked a theme gets its closest new liquid. Achievement progress is kept.
+ *
+ * v2 → v3: the built-in ideas were rewritten with new ids (idea_0001…). History
+ * entries for the old seed ids (seed_0001…) no longer match anything, so they're
+ * dropped. Custom ideas, plans (which keep their own titles) and stats are kept.
  */
 export function migratePersistedState(persisted: unknown, fromVersion: number): AnyState {
   const state: AnyState = persisted && typeof persisted === "object" ? { ...(persisted as AnyState) } : {};
@@ -37,6 +41,10 @@ export function migratePersistedState(persisted: unknown, fromVersion: number): 
     settings.themeId = nextTheme;
     settings._stats = { ...stats, themesUsed };
     state.settings = settings;
+  }
+
+  if (fromVersion < 3 && state.history && typeof state.history === "object") {
+    state.history = Object.fromEntries(Object.entries(state.history).filter(([id]) => !id.startsWith("seed_")));
   }
 
   return state;
