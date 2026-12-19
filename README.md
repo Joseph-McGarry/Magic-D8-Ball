@@ -14,7 +14,7 @@ Shake your phone, flick the ball with your finger, or tap it. The ball turns ove
 - **Three ways to ask.** Shake the phone, rapidly drag the ball side to side, or tap it.
 - **Face Off.** Roll two ideas and settle it with a coin flip; one of you calls it.
 - **Save dates** with one-tap times (Tonight, Tomorrow, Friday…) or a custom time, plus optional reminders.
-- **Curate the pool.** 1,000 built-in ideas across 10 categories, your own ideas, and "Not for us" to retire an idea for good.
+- **Curate the pool.** 700 hand-written ideas across 10 categories, your own ideas, and "Not for us" to retire an idea for good.
 - **Six liquids.** Classic, Date Night, Ultraviolet, Absinthe, Amber Hour and Noir.
 - **Sound and haptics** choreographed to the animation: sloshes while it shakes, a soft thunk when the die hits the glass.
 - **Achievements**, hidden until you earn them.

@@ -179,6 +179,27 @@ describe("persistence and migration", () => {
     expect(Object.keys(out.settings._stats.themesUsed).sort()).toEqual(["absinthe", "ultraviolet"]);
   });
 
+  it("drops history for the retired seed ideas but keeps custom ones", () => {
+    const out = migratePersistedState(
+      {
+        history: {
+          seed_0001: { ideaId: "seed_0001", includeInPool: false, timesRolled: 2, lastRolledAtIso: "" },
+          custom_a: { ideaId: "custom_a", includeInPool: true, timesRolled: 1, lastRolledAtIso: "" },
+        },
+      },
+      2,
+    );
+    expect(Object.keys(out.history)).toEqual(["custom_a"]);
+  });
+
+  it("every built-in idea has a unique id, a known category and a short title", () => {
+    const ids = new Set(SEED_IDEAS.map((i) => i.id));
+    expect(ids.size).toBe(SEED_IDEAS.length);
+    expect(SEED_IDEAS.every((i) => (CATEGORIES as readonly string[]).includes(i.category))).toBe(true);
+    expect(SEED_IDEAS.every((i) => i.title.length > 0 && i.title.length <= 70)).toBe(true);
+    for (const c of CATEGORIES) expect(SEED_IDEAS.filter((i) => i.category === c).length).toBeGreaterThanOrEqual(50);
+  });
+
   it("rehydrates v1 data from storage, filling in anything new", async () => {
     await AsyncStorage.setItem(
       STORAGE_KEY,
