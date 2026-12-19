@@ -1,80 +1,50 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
-import { NavigationContainer, DarkTheme as NavDarkTheme } from "@react-navigation/native";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Ionicons } from "@expo/vector-icons";
+import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
+import { useFonts } from "expo-font";
+import {
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+} from "@expo-google-fonts/space-grotesk";
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold } from "@expo-google-fonts/barlow-condensed";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import AppNavigator from "./src/navigation/AppNavigator";
 import { ThemeProvider } from "./src/theme/ThemeProvider";
-import { useTheme } from "./src/theme/useTheme";
 import { useAppStore } from "./src/state/store";
-import { ensureMigrations } from "./src/storage/migrations";
+import { palette } from "./src/theme/palette";
 
-import BallScreen from "./src/screens/BallScreen";
-import PlansScreen from "./src/screens/PlansScreen";
-import FilterScreen from "./src/screens/FilterScreen";
-import SettingsScreen from "./src/screens/SettingsScreen";
-import AchievementToast from "./src/components/AchievementToast";
-
-const Tab = createBottomTabNavigator();
-
-function Tabs() {
-  const t = useTheme();
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarShowLabel: true,
-        tabBarStyle: {
-          position: "absolute",
-          backgroundColor: "rgba(0,0,0,0.45)",
-          borderTopColor: "rgba(255,255,255,0.08)",
-          height: 78,
-          paddingTop: 10,
-          paddingBottom: 12,
-        },
-        tabBarActiveTintColor: t.tabActive,
-        tabBarInactiveTintColor: "rgba(255,255,255,0.55)",
-        tabBarIcon: ({ color, size }) => {
-          const icon =
-            route.name === "Ball"
-              ? "aperture"
-              : route.name === "Plans"
-              ? "calendar"
-              : route.name === "Filter"
-              ? "funnel"
-              : "settings";
-          return <Ionicons name={icon as any} size={size} color={color} />;
-        },
-      })}
-    >
-      <Tab.Screen name="Ball" component={BallScreen} />
-      <Tab.Screen name="Plans" component={PlansScreen} />
-      <Tab.Screen name="Filter" component={FilterScreen} />
-      <Tab.Screen name="Settings" component={SettingsScreen} />
-    </Tab.Navigator>
-  );
-}
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions?.({ duration: 400, fade: true });
+SystemUI.setBackgroundColorAsync(palette.void).catch(() => {});
 
 export default function App() {
-  const hydrate = useAppStore((s) => s.hydrate);
   const hydrated = useAppStore((s) => s.hydrated);
+  const [fontsLoaded, fontError] = useFonts({
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+    BarlowCondensed_600SemiBold,
+    BarlowCondensed_700Bold,
+  });
+  const ready = hydrated && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    (async () => {
-      await ensureMigrations();
-      await hydrate();
-    })();
-  }, [hydrate]);
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
-  if (!hydrated) return null;
+  if (!ready) return null;
 
   return (
-    <ThemeProvider>
-      <NavigationContainer theme={NavDarkTheme}>
+    <SafeAreaProvider>
+      <ThemeProvider>
         <StatusBar style="light" />
-        <Tabs />
-        <AchievementToast />
-      </NavigationContainer>
-    </ThemeProvider>
+        <AppNavigator />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
