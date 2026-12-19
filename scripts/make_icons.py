@@ -51,14 +51,23 @@ def ball(transparent_bg=False, scale=1.0):
     lmask = Image.new("L", (S, S), 0)
     ImageDraw.Draw(lmask).ellipse([cx - L, cy - L, cx + L, cy + L], fill=255)
     img.paste(liquid, (0, 0), lmask)
-    # die
-    side = L * 1.66
-    h = side * math.sqrt(3) / 2
-    top = cy - h * 2 / 3
-    tri = [(cx, top), (cx + side / 2, top + h), (cx - side / 2, top + h)]
-    die = radial((S, S), (cx, top + h * 0.66), side * 0.75, [(0, (20, 120, 252, 255)), (0.75, (12, 24, 156, 255)), (1, (12, 24, 156, 255))])
+    # heart-shaped die (same curves as src/utils/heart.ts, in a 100 x 90 box)
+    hw = L * 1.52
+    hh = hw * 0.9
+    ox, oy = cx - hw / 2, cy - hh * 0.47
+    def cubic(p0, p1, p2, p3, n=40):
+        pts = []
+        for i in range(n + 1):
+            t = i / n; u = 1 - t
+            pts.append((u**3*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t**3*p3[0],
+                        u**3*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t**3*p3[1]))
+        return pts
+    right = cubic((50,16),(54,7),(62,0),(73,0)) + cubic((73,0),(88,0),(100,12),(100,28)) + cubic((100,28),(100,48),(80,66),(50,88))
+    left = [(100 - x, y) for x, y in reversed(right)]
+    heart = [(ox + x / 100 * hw, oy + y / 90 * hh) for x, y in right + left]
+    die = radial((S, S), (cx, oy + hh * 0.42), hw * 0.62, [(0, (20, 120, 252, 255)), (0.72, (12, 24, 156, 255)), (1, (12, 24, 156, 255))])
     tmask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(tmask).polygon(tri, fill=255)
+    ImageDraw.Draw(tmask).polygon(heart, fill=255)
     tmask = tmask.filter(ImageFilter.GaussianBlur(S * 0.002))
     img.paste(die, (0, 0), tmask)
     # vignette inside the glass

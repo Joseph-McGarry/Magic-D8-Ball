@@ -10,7 +10,7 @@ Shake your phone, flick the ball with your finger, or tap it. The ball turns ove
 
 ## Features
 
-- **A real-feeling 8 ball.** Glossy shell, a specular highlight that follows your phone's tilt, a window of dark liquid with drifting bubbles, and a triangular die whose raised capitals are laid out to fit the triangle.
+- **A real-feeling 8 ball.** Glossy shell, a specular highlight that follows your phone's tilt, a window of dark liquid with drifting bubbles, and a heart-shaped die (a cute twist on the classic triangle) whose raised capitals are laid out to fit the heart.
 - **Three ways to ask.** Shake the phone, rapidly drag the ball side to side, or tap it.
 - **Face Off.** Roll two ideas and settle it with a coin flip; one of you calls it.
 - **Save dates** with one-tap times (Tonight, Tomorrow, Friday…) or a custom time, plus optional reminders.
