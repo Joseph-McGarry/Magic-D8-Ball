@@ -1,302 +1,308 @@
-import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, TextInput } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { useTheme } from "../theme/useTheme";
-import { THEMES } from "../theme/themes";
-import { useAppStore } from "../state/store";
-import GlassCard from "../components/GlassCard";
-import SectionHeader from "../components/SectionHeader";
+import { useMemo, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
+import { Ionicons } from "@expo/vector-icons";
+
+import { Button, Card, Row, Screen, SectionLabel, Segmented, T, Toggle, type IconName } from "../components/ui";
+import { roundedTriangle } from "../components/MagicBall";
+import { useAppStore, type ReminderOffset } from "../state/store";
 import { ACHIEVEMENTS } from "../data/achievements";
+import { THEMES, withAlpha, type ThemeTokens } from "../theme/themes";
+import { useTheme } from "../theme/ThemeProvider";
+import { fonts, palette, radii, space } from "../theme/palette";
+
+const SENSITIVITY_HINT = ["", "Takes a real shake", "Firm", "Balanced", "Light", "Barely a wiggle"];
 
 export default function SettingsScreen() {
-  const t = useTheme();
-  const settings = useAppStore((s) => s.settings);
-  const setRollCount = useAppStore((s) => s.setRollCount);
-  const setTheme = useAppStore((s) => s.setTheme);
-  const setNotificationsEnabled = useAppStore((s) => s.setNotificationsEnabled);
-  const setDefaultReminderOffset = useAppStore((s) => s.setDefaultReminderOffset);
-  const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
-  const setHapticsEnabled = useAppStore((s) => s.setHapticsEnabled);
-  const setShakeSensitivity = useAppStore((s) => s.setShakeSensitivity);
-  const setFaceOffMode = useAppStore((s) => s.setFaceOffMode);
-  const setYourName = useAppStore((s) => s.setYourName);
-  const setPartnerName = useAppStore((s) => s.setPartnerName);
+  const theme = useTheme();
+  const s = useAppStore((st) => st.settings);
+  const setTheme = useAppStore((st) => st.setTheme);
+  const setSoundEnabled = useAppStore((st) => st.setSoundEnabled);
+  const setHapticsEnabled = useAppStore((st) => st.setHapticsEnabled);
+  const setShakeSensitivity = useAppStore((st) => st.setShakeSensitivity);
+  const setNotificationsEnabled = useAppStore((st) => st.setNotificationsEnabled);
+  const setDefaultReminderOffset = useAppStore((st) => st.setDefaultReminderOffset);
+  const setYourName = useAppStore((st) => st.setYourName);
+  const setPartnerName = useAppStore((st) => st.setPartnerName);
+  const history = useAppStore((st) => st.history);
+  const toggleHistoryInclude = useAppStore((st) => st.toggleHistoryInclude);
+  const getIdeaById = useAppStore((st) => st.getIdeaById);
+  const achievements = useAppStore((st) => st.achievements);
+  const resetAll = useAppStore((st) => st.resetAll);
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
-  const history = useAppStore((s) => s.history);
-  const toggleHistoryInclude = useAppStore((s) => s.toggleHistoryInclude);
-  const getIdeaById = useAppStore((s) => s.getIdeaById);
-
-  const achievements = useAppStore((s) => s.achievements);
-
-  const faceOffMode = settings.faceOffMode;
-  const yourName = settings.yourName;
-  const partnerName = settings.partnerName;
-
-  const unlockedCount = useMemo(
-    () => Object.values(achievements).filter((a) => a.unlocked).length,
-    [achievements]
+  const historyItems = useMemo(
+    () => Object.values(history).sort((a, b) => b.lastRolledAtIso.localeCompare(a.lastRolledAtIso)),
+    [history],
   );
-
-  const totalHistoryCount = Object.values(history).length;
-  const historyItems = useMemo(() => {
-    return Object.values(history)
-      .sort((a, b) => (b.lastRolledAtIso < a.lastRolledAtIso ? -1 : 1))
-      .slice(0, 40);
-  }, [history]);
+  const visibleHistory = showAllHistory ? historyItems : historyItems.slice(0, 8);
+  const unlocked = ACHIEVEMENTS.filter((a) => achievements[a.id]?.unlocked).length;
 
   return (
-    <LinearGradient colors={t.background} style={styles.bg}>
-      <ScrollView contentContainerStyle={styles.pad}>
-        <Text style={[styles.h1, { color: t.text }]}>Settings</Text>
-        <Text style={[styles.sub, { color: t.mutedText }]}>Tuning, history, and extras.</Text>
-
-        <SectionHeader title="ROLL MODE" />
-        <GlassCard>
-          <Row label="Standard (1 idea per shake)">
-            <Pressable
-              onPress={() => { setFaceOffMode(false); setRollCount(1); }}
-              style={[styles.choice, { borderColor: !faceOffMode ? t.glow : "rgba(255,255,255,0.22)" }]}
-            >
-              <Text style={styles.choiceText}>ON</Text>
-            </Pressable>
-          </Row>
-
-          <Row label="Face Off mode (2 ideas per shake)">
-            <Pressable
-              onPress={() => { setFaceOffMode(true); setRollCount(2); }}
-              style={[styles.choice, { borderColor: faceOffMode ? t.glow : "rgba(255,255,255,0.22)" }]}
-            >
-              <Text style={styles.choiceText}>ON</Text>
-            </Pressable>
-          </Row>
-
-          <Text style={[styles.note, { color: t.mutedText }]}>
-            Face Off mode rolls two ideas and lets you settle disagreements with a coin toss.
-          </Text>
-        </GlassCard>
-
-        <SectionHeader title="NAMES" />
-        <GlassCard>
-          <Text style={[styles.meta, { color: t.mutedText }]}>Used for Face Off prompts.</Text>
-
-          <TextInput
-            value={yourName}
-            onChangeText={setYourName}
-            placeholder="Your name"
-            placeholderTextColor="rgba(255,255,255,0.45)"
-            style={[styles.input, { color: t.text, borderColor: "rgba(255,255,255,0.20)" }]}
-          />
-          <TextInput
-            value={partnerName}
-            onChangeText={setPartnerName}
-            placeholder="Partner name"
-            placeholderTextColor="rgba(255,255,255,0.45)"
-            style={[styles.input, { color: t.text, borderColor: "rgba(255,255,255,0.20)", marginTop: 10 }]}
-          />
-          <Text style={[styles.note, { color: t.mutedText }]}>
-            Change these any time.
-          </Text>
-        </GlassCard>
-
-        <SectionHeader title="THEME" />
-        <GlassCard>
-          <View style={styles.grid}>
-            {THEMES.map((th) => {
-              const on = th.id === settings.themeId;
-              return (
-                <Pressable
-                  key={th.id}
-                  onPress={() => setTheme(th.id)}
-                  style={[styles.themeChip, { borderColor: on ? t.glow : "rgba(255,255,255,0.20)" }]}
-                >
-                  <Text style={[styles.themeText, { color: t.text }]}>{th.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </GlassCard>
-
-        <SectionHeader title="NOTIFICATIONS" />
-        <GlassCard>
-          <Row label="Notifications">
-            <Pressable
-              onPress={() => setNotificationsEnabled(!settings.notificationsEnabled)}
-              style={[styles.choice, { borderColor: settings.notificationsEnabled ? t.glow : "rgba(255,255,255,0.22)" }]}
-            >
-              <Text style={styles.choiceText}>{settings.notificationsEnabled ? "ON" : "OFF"}</Text>
-            </Pressable>
-          </Row>
-
-          <Text style={[styles.meta, { color: t.mutedText, marginTop: 12 }]}>Default reminder offset</Text>
-          <View style={styles.row}>
-            {(["none", "1h", "3h", "1d"] as any[]).map((opt) => (
+    <Screen title="Settings" subtitle="Make the ball yours.">
+      <SectionLabel>Liquid</SectionLabel>
+      <Card style={{ paddingHorizontal: 0 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.themes}>
+          {THEMES.map((th) => {
+            const on = th.id === s.themeId;
+            return (
               <Pressable
-                key={opt}
-                onPress={() => setDefaultReminderOffset(opt)}
-                style={[
-                  styles.pill,
-                  { borderColor: settings.defaultReminderOffset === opt ? t.glow : "rgba(255,255,255,0.20)" },
-                ]}
+                key={th.id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${th.name} liquid`}
+                accessibilityState={{ selected: on, checked: on }}
+                onPress={() => setTheme(th.id)}
+                style={styles.themeItem}
               >
-                <Text style={{ color: "#fff", fontWeight: "900" }}>
-                  {opt === "none" ? "None" : opt}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Text style={[styles.note, { color: t.mutedText }]}>
-            Permission is requested only when you schedule your first reminder.
-          </Text>
-        </GlassCard>
-
-        <SectionHeader title="SOUND & HAPTICS" />
-        <GlassCard>
-          <Row label="Sound">
-            <Pressable
-              onPress={() => setSoundEnabled(!settings.soundEnabled)}
-              style={[styles.choice, { borderColor: settings.soundEnabled ? t.glow : "rgba(255,255,255,0.22)" }]}
-            >
-              <Text style={styles.choiceText}>{settings.soundEnabled ? "ON" : "OFF"}</Text>
-            </Pressable>
-          </Row>
-          <Row label="Haptics">
-            <Pressable
-              onPress={() => setHapticsEnabled(!settings.hapticsEnabled)}
-              style={[styles.choice, { borderColor: settings.hapticsEnabled ? t.glow : "rgba(255,255,255,0.22)" }]}
-            >
-              <Text style={styles.choiceText}>{settings.hapticsEnabled ? "ON" : "OFF"}</Text>
-            </Pressable>
-          </Row>
-
-          <Text style={[styles.meta, { color: t.mutedText, marginTop: 12 }]}>Shake sensitivity</Text>
-          <View style={styles.row}>
-            {[1,2,3,4,5].map((n) => (
-              <Pressable
-                key={n}
-                onPress={() => setShakeSensitivity(n)}
-                style={[styles.pill, { borderColor: settings.shakeSensitivity === n ? t.glow : "rgba(255,255,255,0.20)" }]}
-              >
-                <Text style={{ color: "#fff", fontWeight: "900" }}>{n}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </GlassCard>
-
-        <SectionHeader title="HISTORY (POOL CONTROL)" />
-        <GlassCard>
-          <Text style={[styles.meta, { color: t.mutedText }]}>
-            Toggle include/exclude for recently rolled ideas.
-          </Text>
-
-          {historyItems.length === 0 ? (
-            <Text style={[styles.note, { color: t.mutedText }]}>No rolls yet.</Text>
-          ) : (
-            <View style={{ marginTop: 10 }}>
-              {totalHistoryCount > 40 ? (
-                <Text style={[styles.note, { color: t.mutedText, marginBottom: 8 }]}>
-                  Showing most recent 40 of {totalHistoryCount}.
-                </Text>
-              ) : null}
-              {historyItems.map((h) => {
-                const idea = getIdeaById(h.ideaId);
-                if (!idea) return null;
-                return (
-                  <Pressable
-                    key={h.ideaId}
-                    onPress={() => toggleHistoryInclude(h.ideaId)}
-                    style={[
-                      styles.historyRow,
-                      { borderColor: h.includeInPool ? "rgba(255,255,255,0.18)" : "rgba(255,80,80,0.65)" },
-                    ]}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: t.text, fontWeight: "900" }} numberOfLines={2}>
-                        {idea.title}
-                      </Text>
-                      <Text style={{ color: t.mutedText, fontSize: 12, marginTop: 4 }}>
-                        {idea.category} • Rolled {h.timesRolled}x
-                      </Text>
-                    </View>
-                    <Text style={{ color: h.includeInPool ? "#fff" : "rgba(255,80,80,0.95)", fontWeight: "900" }}>
-                      {h.includeInPool ? "IN" : "OUT"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </GlassCard>
-
-        <SectionHeader title="ACHIEVEMENTS" />
-        <GlassCard>
-          <Text style={[styles.meta, { color: t.mutedText }]}>
-            Progress: {unlockedCount}/{ACHIEVEMENTS.length}
-          </Text>
-
-          <View style={[styles.grid, { marginTop: 12 }]}>
-            {ACHIEVEMENTS.map((a) => {
-              const st = achievements[a.id];
-              const unlocked = st?.unlocked;
-              return (
                 <View
-                  key={a.id}
                   style={[
-                    styles.ach,
-                    { borderColor: unlocked ? t.glow : "rgba(255,255,255,0.16)", opacity: unlocked ? 1 : 0.75 },
+                    styles.swatchRing,
+                    on && { borderColor: th.glow, shadowColor: th.glow, shadowOpacity: 0.7, shadowRadius: 12 },
                   ]}
                 >
-                  <Text style={{ color: "#fff", fontWeight: "900" }} numberOfLines={1}>
-                    {unlocked ? a.title : "???"}
-                  </Text>
-                  <Text style={{ color: "rgba(255,255,255,0.70)", fontSize: 11, marginTop: 4 }} numberOfLines={2}>
-                    {unlocked ? (a.flavor ?? "") : "Mystery achievement"}
-                  </Text>
+                  <LiquidSwatch theme={th} size={58} />
                 </View>
-              );
-            })}
-          </View>
-        </GlassCard>
+                <T variant="caption" style={[{ marginTop: 6, textAlign: "center" }, on && { color: palette.text }]}>
+                  {th.name}
+                </T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <T variant="caption" style={{ paddingHorizontal: space.lg, marginTop: space.xs }}>
+          {theme.name}: {theme.tagline}
+        </T>
+      </Card>
 
-        <SectionHeader title="ABOUT" />
-        <GlassCard>
-          <Text style={[styles.about, { color: t.text }]}>Magic D8 Ball</Text>
-          <Text style={[styles.note, { color: t.mutedText }]}>
-            Shake to get date ideas. Save plans. Set reminders. Settle disagreements with Face Off.
-          </Text>
-        </GlassCard>
-      </ScrollView>
-    </LinearGradient>
+      <SectionLabel>You two</SectionLabel>
+      <Card>
+        <T variant="caption">Used when a Face Off coin needs a caller.</T>
+        <View style={styles.names}>
+          <TextInput
+            value={s.yourName}
+            onChangeText={setYourName}
+            placeholder="Your name"
+            placeholderTextColor={palette.faint}
+            style={styles.input}
+            accessibilityLabel="Your name"
+          />
+          <Ionicons name="heart" size={16} color={theme.glow} />
+          <TextInput
+            value={s.partnerName}
+            onChangeText={setPartnerName}
+            placeholder="Partner"
+            placeholderTextColor={palette.faint}
+            style={styles.input}
+            accessibilityLabel="Partner name"
+          />
+        </View>
+      </Card>
+
+      <SectionLabel>Feel</SectionLabel>
+      <Card>
+        <Row
+          icon="volume-high"
+          title="Sound"
+          subtitle="Slosh and chime"
+          right={<Toggle label="Sound" value={s.soundEnabled} onChange={setSoundEnabled} />}
+        />
+        <Row
+          icon="pulse"
+          title="Haptics"
+          subtitle="Feel the die hit the glass"
+          right={<Toggle label="Haptics" value={s.hapticsEnabled} onChange={setHapticsEnabled} />}
+          last
+        />
+        <T variant="label" style={{ marginTop: space.md }}>
+          Shake sensitivity
+        </T>
+        <View style={{ marginTop: space.sm }}>
+          <Segmented
+            label="Shake sensitivity"
+            value={s.shakeSensitivity}
+            onChange={setShakeSensitivity}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }))}
+          />
+        </View>
+        <T variant="caption" style={{ marginTop: 6 }}>
+          {SENSITIVITY_HINT[s.shakeSensitivity] ?? ""}
+        </T>
+      </Card>
+
+      <SectionLabel>Reminders</SectionLabel>
+      <Card>
+        <Row
+          icon="notifications"
+          title="Date reminders"
+          subtitle="We only ask for permission when you set your first one."
+          right={<Toggle label="Date reminders" value={s.notificationsEnabled} onChange={setNotificationsEnabled} />}
+          last
+        />
+        <T variant="label" style={{ marginTop: space.md }}>
+          Default reminder
+        </T>
+        <View style={{ marginTop: space.sm }}>
+          <Segmented<ReminderOffset>
+            label="Default reminder"
+            value={s.defaultReminderOffset}
+            onChange={setDefaultReminderOffset}
+            options={[
+              { value: "none", label: "None" },
+              { value: "1h", label: "1 hr" },
+              { value: "3h", label: "3 hr" },
+              { value: "1d", label: "1 day" },
+            ]}
+          />
+        </View>
+      </Card>
+
+      <SectionLabel right={<T variant="caption">{historyItems.length} rolled</T>}>History</SectionLabel>
+      <Card>
+        {historyItems.length === 0 ? (
+          <T variant="caption">Ideas you roll show up here. Switch one off to keep it out of the ball.</T>
+        ) : (
+          visibleHistory.map((h, i) => {
+            const idea = getIdeaById(h.ideaId);
+            if (!idea) return null;
+            return (
+              <Row
+                key={h.ideaId}
+                title={idea.title}
+                subtitle={`${idea.category} · rolled ${h.timesRolled}×`}
+                last={i === visibleHistory.length - 1}
+                right={
+                  <Toggle
+                    label={`Keep ${idea.title} in the pool`}
+                    value={h.includeInPool}
+                    onChange={() => toggleHistoryInclude(h.ideaId)}
+                  />
+                }
+              />
+            );
+          })
+        )}
+        {historyItems.length > 8 ? (
+          <Button
+            label={showAllHistory ? "Show less" : `Show all ${historyItems.length}`}
+            variant="ghost"
+            size="sm"
+            onPress={() => setShowAllHistory((v) => !v)}
+          />
+        ) : null}
+      </Card>
+
+      <SectionLabel right={<T variant="caption">{`${unlocked}/${ACHIEVEMENTS.length}`}</T>}>Achievements</SectionLabel>
+      <View style={[styles.progress, { backgroundColor: palette.ghost }]}>
+        <View
+          style={{
+            width: `${(unlocked / ACHIEVEMENTS.length) * 100}%`,
+            height: "100%",
+            backgroundColor: theme.glow,
+            borderRadius: 3,
+          }}
+        />
+      </View>
+      <View style={styles.achievements}>
+        {ACHIEVEMENTS.map((a) => {
+          const got = !!achievements[a.id]?.unlocked;
+          return (
+            <View
+              key={a.id}
+              style={[
+                styles.ach,
+                got && { borderColor: withAlpha(theme.glow, 0.5), backgroundColor: withAlpha(theme.glow, 0.1) },
+              ]}
+              accessible
+              accessibilityLabel={got ? `${a.title}. ${a.flavor ?? ""}` : "Locked achievement"}
+            >
+              <Ionicons name={(got ? a.icon : "lock-closed") as IconName} size={18} color={got ? theme.glow : palette.faint} />
+              <T variant="heading" style={{ fontSize: 14, marginTop: 8 }} numberOfLines={1}>
+                {got ? a.title : "???"}
+              </T>
+              <T variant="caption" numberOfLines={2}>
+                {got ? a.flavor : "Keep shaking to find out."}
+              </T>
+            </View>
+          );
+        })}
+      </View>
+
+      <SectionLabel>About</SectionLabel>
+      <Card>
+        <T variant="heading">Magic D8 Ball</T>
+        <T style={{ marginTop: 4 }}>A modern take on the classic fortune ball, built to settle “what should we do tonight?”</T>
+        <Button
+          label="Reset everything"
+          icon="trash-outline"
+          variant="danger"
+          size="sm"
+          style={{ marginTop: space.lg, alignSelf: "flex-start" }}
+          onPress={() =>
+            Alert.alert("Reset the app?", "This clears your plans, custom ideas, history and achievements.", [
+              { text: "Cancel", style: "cancel" },
+              { text: "Reset", style: "destructive", onPress: resetAll },
+            ])
+          }
+        />
+      </Card>
+    </Screen>
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  const t = useTheme();
+/** A tiny window into the ball: the theme's liquid with its die. */
+export function LiquidSwatch({ theme, size }: { theme: ThemeTokens; size: number }) {
+  const r = size / 2;
+  const side = size * 0.62;
+  const h = side * (Math.sqrt(3) / 2);
   return (
-    <View style={styles.rowBetween}>
-      <Text style={[styles.meta, { color: t.mutedText }]}>{label}</Text>
-      {children}
-    </View>
+    <Svg width={size} height={size}>
+      <Defs>
+        <RadialGradient id={`sw-${theme.id}`} cx="50%" cy="45%" r="55%">
+          <Stop offset="0" stopColor={theme.liquid[1]} />
+          <Stop offset="1" stopColor={theme.liquid[0]} />
+        </RadialGradient>
+        <RadialGradient id={`swd-${theme.id}`} cx="50%" cy="66%" r="70%">
+          <Stop offset="0" stopColor={theme.die[1]} />
+          <Stop offset="1" stopColor={theme.die[0]} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={r} cy={r} r={r} fill="#000" />
+      <Circle cx={r} cy={r} r={r * 0.9} fill={`url(#sw-${theme.id})`} />
+      <Path
+        d={roundedTriangle(side, h, side * 0.08)}
+        fill={`url(#swd-${theme.id})`}
+        transform={`translate(${r - side / 2} ${r - h * (2 / 3)})`}
+      />
+    </Svg>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1 },
-  pad: { paddingTop: 60, paddingHorizontal: 18, paddingBottom: 120 },
-  h1: { fontSize: 28, fontWeight: "1000" as any },
-  sub: { marginTop: 8, marginBottom: 12, fontSize: 13 },
-  meta: { fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  choice: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-  choiceText: { color: "#fff", fontWeight: "900" },
-  note: { marginTop: 10, fontSize: 12, lineHeight: 16 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  themeChip: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-  themeText: { fontSize: 12, fontWeight: "900" },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 },
-  pill: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-  input: { borderWidth: 1, borderRadius: 14, padding: 12 },
-  historyRow: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.10)" },
-  ach: { width: "48%", padding: 12, borderRadius: 16, borderWidth: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-  about: { fontSize: 16, fontWeight: "1000" as any },
+  themes: { paddingHorizontal: space.lg, gap: space.md },
+  themeItem: { alignItems: "center", width: 72 },
+  swatchRing: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: "transparent" },
+  names: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.md },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    borderRadius: radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: palette.hairline,
+    backgroundColor: "rgba(228,228,252,0.05)",
+    color: palette.text,
+    paddingHorizontal: space.md,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+  },
+  progress: { height: 6, borderRadius: 3, overflow: "hidden", marginBottom: space.md },
+  achievements: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  ach: {
+    width: "48.5%",
+    padding: space.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: palette.hairline,
+    backgroundColor: palette.glass,
+  },
 });
