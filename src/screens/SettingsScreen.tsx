@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg"
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button, Card, Row, Screen, SectionLabel, Segmented, T, Toggle, type IconName } from "../components/ui";
-import { roundedTriangle } from "../components/MagicBall";
+import { heartPath } from "../utils/heart";
 import { useAppStore, type ReminderOffset } from "../state/store";
 import { ACHIEVEMENTS } from "../data/achievements";
 import { THEMES, withAlpha, type ThemeTokens } from "../theme/themes";
@@ -252,8 +252,8 @@ export default function SettingsScreen() {
 /** A tiny window into the ball: the theme's liquid with its die. */
 export function LiquidSwatch({ theme, size }: { theme: ThemeTokens; size: number }) {
   const r = size / 2;
-  const side = size * 0.62;
-  const h = side * (Math.sqrt(3) / 2);
+  const w = size * 0.6;
+  const h = w * 0.9;
   return (
     <Svg width={size} height={size}>
       <Defs>
@@ -261,18 +261,14 @@ export function LiquidSwatch({ theme, size }: { theme: ThemeTokens; size: number
           <Stop offset="0" stopColor={theme.liquid[1]} />
           <Stop offset="1" stopColor={theme.liquid[0]} />
         </RadialGradient>
-        <RadialGradient id={`swd-${theme.id}`} cx="50%" cy="66%" r="70%">
+        <RadialGradient id={`swd-${theme.id}`} cx="50%" cy="42%" r="62%">
           <Stop offset="0" stopColor={theme.die[1]} />
           <Stop offset="1" stopColor={theme.die[0]} />
         </RadialGradient>
       </Defs>
       <Circle cx={r} cy={r} r={r} fill="#000" />
       <Circle cx={r} cy={r} r={r * 0.9} fill={`url(#sw-${theme.id})`} />
-      <Path
-        d={roundedTriangle(side, h, side * 0.08)}
-        fill={`url(#swd-${theme.id})`}
-        transform={`translate(${r - side / 2} ${r - h * (2 / 3)})`}
-      />
+      <Path d={heartPath(w, h)} fill={`url(#swd-${theme.id})`} transform={`translate(${r - w / 2} ${r - h * 0.47})`} />
     </Svg>
   );
 }

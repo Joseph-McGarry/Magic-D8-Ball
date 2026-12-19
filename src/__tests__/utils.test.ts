@@ -1,51 +1,76 @@
-import { layoutDieText, wrap } from "../utils/dieText";
+import { heartHeight, layoutDieText, wrap } from "../utils/dieText";
+import { heartPath, heartWidthAt } from "../utils/heart";
 import { createReversalDetector, magnitude, thresholdForSensitivity } from "../utils/shake";
 import { applyReminderOffset, isPast, quickDateOptions } from "../utils/time";
 import { coinFlip, fiftyFifty, pickIdeasFromPool, shuffle } from "../utils/random";
 import { THEMES, themeById, withAlpha } from "../theme/themes";
 import type { Idea } from "../state/types";
 
-describe("layoutDieText", () => {
-  const side = 136;
-  const height = side * (Math.sqrt(3) / 2);
+describe("heart geometry", () => {
+  it("is widest across the lobes and comes to a point at the bottom", () => {
+    expect(heartWidthAt(0.3)).toBeCloseTo(1, 1);
+    expect(heartWidthAt(0.3)).toBeGreaterThan(heartWidthAt(0.6));
+    expect(heartWidthAt(0.6)).toBeGreaterThan(heartWidthAt(0.9));
+    expect(heartWidthAt(1)).toBeCloseTo(0, 2);
+  });
 
-  it("upper-cases and wraps a typical idea into the triangle", () => {
-    const out = layoutDieText("Bike at the Trail and Rate the Playlist", { side });
+  it("builds a closed path that starts at the point and scales to the box", () => {
+    const d = heartPath(200, 180);
+    expect(d.startsWith("M100.00 176.00")).toBe(true);
+    expect(d.endsWith("Z")).toBe(true);
+    expect(d).toContain("200.00 56.00"); // right edge of the right lobe
+  });
+
+  it("keeps the heart's proportions", () => {
+    expect(heartHeight(100)).toBe(90);
+  });
+});
+
+describe("layoutDieText", () => {
+  const width = 150;
+  const height = heartHeight(width);
+
+  it("upper-cases and wraps a typical idea into the heart", () => {
+    const out = layoutDieText("Bike at the Trail and Rate the Playlist", { width });
     expect(out.lines.join(" ")).toBe("BIKE AT THE TRAIL AND RATE THE PLAYLIST");
     expect(out.lines.length).toBeGreaterThan(1);
   });
 
-  it("keeps every line inside the triangle's width at that height", () => {
+  it("keeps every line inside the heart's width at that height", () => {
     const glyphRatio = 0.44;
-    const out = layoutDieText("Swim at the Trail then Cold Plunge (Optional)", { side, glyphRatio });
+    const out = layoutDieText("Swim at the Trail then Cold Plunge (Optional)", { width, glyphRatio });
     out.lines.forEach((line, i) => {
-      const y = out.top + out.lineHeight * (i + 0.5);
-      const widthAtY = (y / height) * side;
-      expect(line.length * out.fontSize * glyphRatio).toBeLessThanOrEqual(widthAtY);
+      const y0 = (out.top + out.lineHeight * i) / height;
+      const y1 = (out.top + out.lineHeight * (i + 1)) / height;
+      const available = Math.min(heartWidthAt(y0), heartWidthAt(y1)) * width;
+      expect(line.length * out.fontSize * glyphRatio).toBeLessThanOrEqual(available);
     });
-    expect(out.top + out.lines.length * out.lineHeight).toBeLessThan(height);
+    // Below the dip between the lobes, and clear of the point.
+    expect(out.top).toBeGreaterThanOrEqual(height * 0.2);
+    expect(out.top + out.lines.length * out.lineHeight).toBeLessThanOrEqual(height * 0.8);
   });
 
   it("uses larger type for short answers than for long ones", () => {
-    const short = layoutDieText("Yes", { side });
-    const long = layoutDieText("Picnic at the botanical garden with homemade sandwiches", { side });
+    const short = layoutDieText("Yes", { width });
+    const long = layoutDieText("Picnic at the botanical garden with homemade sandwiches", { width });
     expect(short.fontSize).toBeGreaterThan(long.fontSize);
   });
 
-  it("narrows toward the apex: lines never get shorter going down for a long phrase", () => {
-    const out = layoutDieText("one two three four five six seven eight nine", { side });
-    const caps = out.lines.map((l) => l.length);
-    expect(caps[caps.length - 1]).toBeGreaterThanOrEqual(caps[0]);
+  it("puts the longest lines where the heart is wide, not near its point", () => {
+    const out = layoutDieText("one two three four five six seven eight nine ten", { width, maxFontSize: 14 });
+    const lengths = out.lines.map((l) => l.length);
+    expect(lengths[lengths.length - 1]).toBeLessThanOrEqual(Math.max(...lengths));
+    expect(out.lines.length).toBeGreaterThan(2);
   });
 
   it("truncates a single word that can never fit", () => {
-    const out = layoutDieText("Supercalifragilisticexpialidocious", { side: 60 });
+    const out = layoutDieText("Supercalifragilisticexpialidocious", { width: 50 });
     expect(out.lines).toHaveLength(1);
     expect(out.lines[0].endsWith("…")).toBe(true);
   });
 
   it("handles empty text", () => {
-    expect(layoutDieText("   ", { side }).lines).toEqual([]);
+    expect(layoutDieText("   ", { width }).lines).toEqual([]);
   });
 
   it("wrap returns null when words overflow the capacities", () => {

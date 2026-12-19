@@ -1,21 +1,24 @@
 /**
- * Lays text out inside the upward-pointing triangle of the die, the way the raised
- * letters sit on the classic toy: short lines near the apex, longer ones lower down.
+ * Lays text out inside the heart-shaped die, the way raised letters sit on the
+ * classic toy's die: centred, upper-case, as large as the shape allows, with
+ * longer lines where the heart is wide and shorter ones toward its point.
  *
  * Pure and deterministic so it can be unit tested and used on every platform
  * (React Native's adjustsFontSizeToFit does not run on web).
  */
+import { HEART_BOX, heartWidthAt } from "./heart";
+
 export type DieTextLayout = {
   lines: string[];
   fontSize: number;
   lineHeight: number;
-  /** Offset of the first line from the apex of the triangle, in px */
+  /** Offset of the first line from the top of the heart, in px */
   top: number;
 };
 
 export type DieTextOptions = {
-  /** Length of one side of the equilateral triangle, in px */
-  side: number;
+  /** Width of the heart, in px (its height follows the heart's proportions) */
+  width: number;
   maxFontSize?: number;
   minFontSize?: number;
   /** Average glyph width as a fraction of font size (condensed caps ~0.44) */
@@ -23,38 +26,44 @@ export type DieTextOptions = {
   maxLines?: number;
 };
 
-const SQRT3_2 = Math.sqrt(3) / 2;
+/** Height of the heart for a given width. */
+export const heartHeight = (width: number) => (width * HEART_BOX.h) / HEART_BOX.w;
+
+// Where text may sit, as fractions of the heart's height: below the dip between
+// the lobes, and clear of the narrow point.
+const TEXT_TOP = 0.2;
+const TEXT_BOTTOM = 0.8;
+// Optical centre of the heart sits above its geometric middle.
+const TEXT_CENTER = 0.44;
 
 export function layoutDieText(raw: string, opts: DieTextOptions): DieTextLayout {
-  const { side, maxFontSize = 26, minFontSize = 9, glyphRatio = 0.44, maxLines = 5 } = opts;
+  const { width, maxFontSize = 26, minFontSize = 9, glyphRatio = 0.44, maxLines = 5 } = opts;
+  const height = heartHeight(width);
   const text = raw.replace(/\s+/g, " ").trim().toUpperCase();
   const words = text.length ? text.split(" ") : [];
-  const height = side * SQRT3_2;
-  // Keep text clear of the slanted edges and the base.
-  const inset = side * 0.09;
+  const inset = width * 0.08;
 
   for (let size = maxFontSize; size >= minFontSize; size -= 0.5) {
     const lineHeight = size * 1.08;
     const charW = size * glyphRatio;
     for (let count = 1; count <= maxLines; count++) {
       const blockH = count * lineHeight;
-      // Centre the block on the triangle's centroid (2/3 of the way down), nudged
-      // up a little so it never touches the base.
-      const centroid = height * (2 / 3) - lineHeight * 0.1;
-      const top = centroid - blockH / 2;
-      if (top < height * 0.16 || top + blockH > height - inset * 0.6) continue;
+      const top = height * TEXT_CENTER - blockH / 2;
+      if (top < height * TEXT_TOP || top + blockH > height * TEXT_BOTTOM) continue;
       const capacities = Array.from({ length: count }, (_, i) => {
-        const y = top + lineHeight * (i + 0.5);
-        const width = (y / height) * side - inset * 2;
-        return Math.max(0, Math.floor(width / charW));
+        // The tightest point of each line is its top or bottom edge, whichever is narrower.
+        const y0 = (top + lineHeight * i) / height;
+        const y1 = (top + lineHeight * (i + 1)) / height;
+        const lineWidth = Math.min(heartWidthAt(y0), heartWidthAt(y1)) * width - inset * 2;
+        return Math.max(0, Math.floor(lineWidth / charW));
       });
       const lines = wrap(words, capacities);
       if (lines) return { lines, fontSize: size, lineHeight, top };
     }
   }
-  // Last resort: truncate onto the widest lines at the minimum size.
+  // Last resort: truncate onto one line at the minimum size.
   const lh = minFontSize * 1.08;
-  return { lines: [truncate(text, 18)], fontSize: minFontSize, lineHeight: lh, top: height * (2 / 3) - lh / 2 };
+  return { lines: [truncate(text, 16)], fontSize: minFontSize, lineHeight: lh, top: height * TEXT_CENTER - lh / 2 };
 }
 
 /** Greedy wrap into lines with per-line character capacities. Null if it doesn't fit. */

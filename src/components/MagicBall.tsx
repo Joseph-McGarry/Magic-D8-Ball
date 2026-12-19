@@ -5,7 +5,8 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop 
 import { useTheme } from "../theme/ThemeProvider";
 import { fonts, palette } from "../theme/palette";
 import { withAlpha } from "../theme/themes";
-import { layoutDieText } from "../utils/dieText";
+import { heartHeight, layoutDieText } from "../utils/dieText";
+import { heartPath } from "../utils/heart";
 import { createReversalDetector } from "../utils/shake";
 import { useAnimatedValue } from "../hooks/useAnimatedValue";
 
@@ -18,7 +19,7 @@ export type MagicBallHandle = {
 
 type Props = {
   size: number;
-  /** Text on the die. When it changes (or `answerKey` does) the die floats up again. */
+  /** Text on the heart-shaped die. When it changes (or `answerKey` does) the die floats up again. */
   answer: string | null;
   answerKey: number;
   /** Device tilt, -1..1 on each axis, used to move the highlight like real light. */
@@ -52,8 +53,8 @@ export default function MagicBall({
   const R = size / 2;
   const windowR = R * 0.62;
   const liquidR = windowR * 0.88;
-  const side = liquidR * 1.66;
-  const triH = side * (Math.sqrt(3) / 2);
+  const heartW = liquidR * 1.52;
+  const heartH = heartHeight(heartW);
 
   // Animated values
   const shakeT = useAnimatedValue(0);
@@ -199,8 +200,8 @@ export default function MagicBall({
   const bodyTiltX = tilt ? tilt.x.interpolate({ inputRange: [-1, 1], outputRange: [-5, 5] }) : 0;
 
   const layout = useMemo(
-    () => layoutDieText(answer ?? "", { side, maxFontSize: side * 0.2, minFontSize: Math.max(8, side * 0.07) }),
-    [answer, side],
+    () => layoutDieText(answer ?? "", { width: heartW, maxFontSize: heartW * 0.17, minFontSize: Math.max(8, heartW * 0.065) }),
+    [answer, heartW],
   );
 
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -319,29 +320,39 @@ export default function MagicBall({
                 testID="magic-ball-die"
                 style={{
                   position: "absolute",
-                  left: windowR - side / 2,
-                  top: windowR - triH * (2 / 3),
-                  width: side,
-                  height: triH,
+                  left: windowR - heartW / 2,
+                  top: windowR - heartH * 0.47,
+                  width: heartW,
+                  height: heartH,
                   opacity: dieOpacity,
                   transform: [{ translateY: dieY }, { scale: dieScale }, { rotate: dieRotate }],
                 }}
               >
-                <Svg width={side} height={triH} style={StyleSheet.absoluteFill}>
+                <Svg width={heartW} height={heartH} style={StyleSheet.absoluteFill}>
                   <Defs>
-                    <RadialGradient id={ids.die} cx="50%" cy="66%" r="70%">
+                    <RadialGradient id={ids.die} cx="50%" cy="42%" r="62%">
                       <Stop offset="0" stopColor={theme.die[1]} />
-                      <Stop offset="0.75" stopColor={theme.die[0]} />
-                      <Stop offset="1" stopColor={theme.die[0]} stopOpacity="0.7" />
+                      <Stop offset="0.72" stopColor={theme.die[0]} />
+                      <Stop offset="1" stopColor={theme.die[0]} stopOpacity="0.75" />
                     </RadialGradient>
                   </Defs>
-                  <Path d={roundedTriangle(side, triH, side * 0.07)} fill={`url(#${ids.die})`} />
+                  <Path d={heartPath(heartW, heartH)} fill={`url(#${ids.die})`} />
                   <Path
-                    d={roundedTriangle(side, triH, side * 0.07)}
+                    d={heartPath(heartW, heartH)}
                     fill="none"
                     stroke={palette.highlight}
-                    strokeOpacity={0.18}
+                    strokeOpacity={0.2}
                     strokeWidth={1}
+                  />
+                  {/* A little glint on the left lobe */}
+                  <Ellipse
+                    cx={heartW * 0.27}
+                    cy={heartH * 0.17}
+                    rx={heartW * 0.09}
+                    ry={heartH * 0.05}
+                    fill={palette.highlight}
+                    fillOpacity={0.28}
+                    transform={`rotate(-35 ${heartW * 0.27} ${heartH * 0.17})`}
                   />
                 </Svg>
                 <Animated.View style={[StyleSheet.absoluteFill, { opacity: text }]}>
@@ -470,28 +481,6 @@ export function EightDisc({ radius, id }: { radius: number; id: string }) {
       />
     </Svg>
   );
-}
-
-/** Path for an upward-pointing triangle with softened corners. */
-export function roundedTriangle(w: number, h: number, r: number) {
-  const pts = [
-    [w / 2, 0],
-    [w, h],
-    [0, h],
-  ];
-  const lerp = (a: number[], b: number[], t: number) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const len = Math.hypot(w / 2, h);
-  const t = Math.min(0.4, r / len);
-  let d = "";
-  for (let i = 0; i < 3; i++) {
-    const prev = pts[(i + 2) % 3];
-    const cur = pts[i];
-    const next = pts[(i + 1) % 3];
-    const a = lerp(cur, prev, t);
-    const b = lerp(cur, next, t);
-    d += `${i === 0 ? "M" : "L"}${a[0].toFixed(2)} ${a[1].toFixed(2)} Q${cur[0].toFixed(2)} ${cur[1].toFixed(2)} ${b[0].toFixed(2)} ${b[1].toFixed(2)} `;
-  }
-  return `${d}Z`;
 }
 
 const styles = StyleSheet.create({
